@@ -8,6 +8,7 @@ to return a PDF
 
 import express, { text as expressText } from 'express';
 import { exec } from 'child_process';
+import { pipeline } from 'stream';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import path from 'path';
@@ -28,6 +29,27 @@ const port = 3000;
 const XSL_STYLESHEET = join('xsl', 'jats-to-html.xsl');
 const COMPILED_SEF = join('xsl', 'jats-to-html.sef.json');
 let COMPILED_STYLESHEET = null;
+
+const MAX_CONCURRENT_JOBS = 2;
+let activeJobs = 0;
+const waitingJobs = [];
+
+function acquireSlot() {
+    if (activeJobs < MAX_CONCURRENT_JOBS) {
+        activeJobs++;
+        return Promise.resolve();
+    }
+    return new Promise(resolve => waitingJobs.push(resolve));
+}
+
+function releaseSlot() {
+    const next = waitingJobs.shift();
+    if (next) {
+        next();
+    } else {
+        activeJobs--;
+    }
+}
 
 const ADDITIONAL_SCRIPTS = [
     join('paged-js', 'js', 'csstree.js'),
@@ -219,6 +241,23 @@ app.post('/', async (req, res) => {
     let tempHTMLMeasured = null;
     let tempPDF = null;
 
+    if (activeJobs >= MAX_CONCURRENT_JOBS) {
+        console.log(`All ${MAX_CONCURRENT_JOBS} conversion slots busy; queueing request (${waitingJobs.length + 1} waiting)`);
+    }
+    await acquireSlot();
+    let slotReleased = false;
+    const finishJob = () => {
+        if (slotReleased) return;
+        slotReleased = true;
+        releaseSlot();
+        cleanupFiles([tempXML, tempHTML, tempHTMLMeasured, tempPDF]);
+    };
+
+    if (req.socket.destroyed) {
+        console.log('Client disconnected while queued; skipping conversion');
+        return finishJob();
+    }
+
     try {
         tempXML = fileSync({ prefix: 'input-', postfix: '.xml', keep: false }).name;
         const pagedJsPath = join(__dirname, 'paged-js');
@@ -250,16 +289,19 @@ app.post('/', async (req, res) => {
             res.setHeader('X-Info', info.join('; '));
         }
         
-        const pdfStream = createReadStream(tempPDF);
-        pdfStream.pipe(res);
-
-        pdfStream.on('close', () => cleanupFiles([tempXML, tempHTML, tempHTMLMeasured, tempPDF]));
-
+        pipeline(createReadStream(tempPDF), res, (err) => {
+            if (err) {
+                console.error(`PDF stream error: ${err.message}`);
+            }
+            finishJob();
+        });
 
     } catch (error) {
         console.error("Pipeline error:", error.message);
-        res.status(500).send({ error: `Conversion pipeline failed: ${error.message}` });
-        cleanupFiles([tempXML, tempHTML, tempHTMLMeasured, tempPDF])
+        if (!res.headersSent) {
+            res.status(500).send({ error: `Conversion pipeline failed: ${error.message}` });
+        }
+        finishJob();
     }
 });
 
