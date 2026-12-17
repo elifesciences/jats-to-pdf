@@ -57,3 +57,21 @@
   display: inline;
   font-style: inherit;
 }
+
+/* Named authors of a review, displayed under the review's title */
+.reviewers {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 14px;
+  margin-bottom: 8px;
+  break-inside: avoid;
+  break-after: avoid;
+}
+
+#peer-reviews .reviewers__person {
+  margin: 0 0 2px;
+}
+
+.reviewers__name {
+  font-weight: 600;
+}

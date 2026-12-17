@@ -672,6 +672,9 @@
             <h2>
                 <xsl:apply-templates select="./front-stub//article-title/node()"/>
             </h2>
+            <xsl:if test="@article-type='referee-report'">
+                <xsl:call-template name="reviewers"/>
+            </xsl:if>
             <div>
                 <xsl:attribute name="class">
                     <xsl:value-of select="concat($class,'__body')"/>
@@ -689,6 +692,37 @@
               </ul>
             </div>
         </section>
+    </xsl:template>
+    
+    <xsl:template name="reviewers">
+        <xsl:variable name="named-reviewers" select="./front-stub/contrib-group/contrib[@contrib-type='author' and not(anonymous)][(name|name-alternatives|string-name|collab|collab-name|collab-wrap/collab-name)[normalize-space(.)!='']]"/>
+        <xsl:if test="$named-reviewers">
+            <div class="reviewers">
+                <xsl:for-each select="$named-reviewers">
+                    <xsl:variable name="aff-ids" select="./xref[@ref-type='aff']/@rid"/>
+                    <xsl:variable name="affs" select="./aff | parent::contrib-group/aff[@id=$aff-ids]"/>
+                    <xsl:variable name="affiliation" select="string-join(
+                        for $aff in $affs
+                        return string-join($aff/descendant::*[self::institution or self::city or self::country]/normalize-space(.)[.!=''],', ')[.!='']
+                        ,'; ')"/>
+                    <p class="reviewers__person">
+                        <span class="reviewers__name">
+                            <xsl:choose>
+                                <xsl:when test="name-alternatives or name or string-name">
+                                    <xsl:apply-templates select="(name-alternatives,name,string-name)[1]"/>
+                                </xsl:when>
+                                <xsl:otherwise>
+                                    <xsl:value-of select="normalize-space(e:get-collab((collab,collab-name,collab-wrap)[1]))"/>
+                                </xsl:otherwise>
+                            </xsl:choose>
+                        </span>
+                        <xsl:if test="$affiliation!=''">
+                            <xsl:value-of select="concat(', ',$affiliation)"/>
+                        </xsl:if>
+                    </p>
+                </xsl:for-each>
+            </div>
+        </xsl:if>
     </xsl:template>
     
     <xsl:template match="article-meta/contrib-group[2]">
