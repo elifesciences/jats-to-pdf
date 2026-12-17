@@ -592,12 +592,12 @@
         <xsl:variable name="version-class" select="if ($is-first-version) then 'review-timeline__event--reviewed'
                                                    else 'review-timeline__event--revised'"/>
         <dt class="{concat('review-timeline__event review-timeline__event--title review-timeline__event--active review-timeline__event--with-evaluation-summary ',$version-class)}">
-            <a href="{./self-uri[@content-type='reviewed-preprint']/@xlink:href}" class="review-timeline__event-link">Reviewed Preprint</a>
+            <xsl:variable name="version-number" select="tokenize(./self-uri[@content-type='reviewed-preprint']/@xlink:href,'\.')[last()]"/>
+            <a href="{./self-uri[@content-type='reviewed-preprint']/@xlink:href}" class="review-timeline__event-link">
+                <xsl:value-of select="concat('Version ',$version-number)"/>
+            </a>
         </dt>
         <dd class="{concat('review-timeline__event review-timeline__event--detail review-timeline__event--active review-timeline__event--with-evaluation-summary ',$version-class)}">
-            <span class="review-timeline__version">
-                <xsl:value-of select="event-desc/substring-after(.,'preprint ')"/>
-            </span>
             <xsl:variable name="pub-date-string" select="if (./date/@iso-8601-date) then ./date/@iso-8601-date else '1970-01-01'"/>
             <time class="review-timeline__date" dateTime="{concat($pub-date-string,'T00:00:00.000Z')}">
                 <xsl:value-of select="format-date(xs:date($pub-date-string),'[MNn] [D], [Y0001]')"/>
@@ -619,11 +619,10 @@
         <xsl:variable name="is-first-version" select="@date-type='original-publication'"/>
         <xsl:variable name="version-class" select="if ($is-first-version) then 'review-timeline__event--reviewed'
                                                    else 'review-timeline__event--revised'"/>
-        <dt class="{concat('review-timeline__event review-timeline__event--title review-timeline__event--active review-timeline__event--with-evaluation-summary ',$version-class)}">Reviewed Preprint</dt>
+        <dt class="{concat('review-timeline__event review-timeline__event--title review-timeline__event--active review-timeline__event--with-evaluation-summary ',$version-class)}">
+            <xsl:value-of select="concat('Version ',$rp-version)"/>
+        </dt>
         <dd class="{concat('review-timeline__event review-timeline__event--detail review-timeline__event--active review-timeline__event--with-evaluation-summary ',$version-class)}">
-            <span class="review-timeline__version">
-                <xsl:value-of select="concat(' v',$rp-version)"/>
-            </span>
             <xsl:variable name="pub-date-string" select="if (./@iso-8601-date) then ./@iso-8601-date else '1970-01-01'"/>
             <time class="review-timeline__date" dateTime="{concat($pub-date-string,'T00:00:00.000Z')}">
                 <xsl:value-of select="format-date(xs:date($pub-date-string),'[MNn] [D], [Y0001]')"/>

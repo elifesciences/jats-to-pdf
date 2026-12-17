@@ -15,14 +15,6 @@
   margin: 0;
 }
 
-.review-timeline__version {
-  font-weight: 600;
-}
-
-.review-timeline__version::after {
-  content: " • ";
-}
-
 .review-timeline__date {
   color: grey;
 }
