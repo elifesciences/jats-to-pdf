@@ -582,8 +582,18 @@ concurrent = TRUE
 </title-group>
 <contrib-group>
 <contrib contrib-type="author">
-<anonymous/>
+<name>
+<surname>Reviewer</surname>
+<given-names>Example</given-names>
+</name>
 <role specific-use="referee">Reviewer</role>
+<aff>
+<institution-wrap>
+<institution>Example University</institution>
+</institution-wrap>
+<city>Example City</city>
+<country>United Kingdom</country>
+</aff>
 </contrib>
 </contrib-group>
 </front-stub>
